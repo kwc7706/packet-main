@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>시스템 접속 로그</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: #0a0a0a;
+        color: white;
+        font-family: 'Courier New', monospace; /* 로그 느낌 폰트 */
+      }
+      .container {
+        max-width: 1000px;
+        margin: 50px auto;
+        padding: 20px;
+      }
+      h1 {
+        color: #00ff88;
+        border-bottom: 2px solid #333;
+        padding-bottom: 20px;
+      }
+
+      /* 테이블 디자인 */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        background: #111;
+        border: 1px solid #333;
+      }
+      th,
+      td {
+        padding: 15px;
+        text-align: left;
+        border-bottom: 1px solid #222;
+      }
+      th {
+        background: #222;
+        color: #888;
+      }
+      tr:hover {
+        background: #1a1a1a;
+      }
+
+      /* 로그 타입별 색상 */
+      .type-upload-success {
+        color: #0070f3;
+      }
+      .type-upload-block {
+        color: #ff4444;
+        font-weight: bold;
+      }
+      .type-login {
+        color: #00ff88;
+      }
+
+      .back-btn {
+        margin-top: 30px;
+        padding: 10px 20px;
+        background: #333;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+      .clear-btn {
+        float: right;
+        margin-top: 30px;
+        padding: 10px 20px;
+        background: #500;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>📑 시스템 로그</h1>
+      <p style="color: #666">시스템의 모든 활동 기록을 추적합니다.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Type</th>
+            <th>User ID</th>
+            <th>Activity Message</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+
+      <button class="back-btn" onclick="location.href='portfolio.html'">
+        ← 돌아가기
+      </button>
+      <button class="clear-btn" onclick="clearLogs()">로그 초기화</button>
+    </div>
+
+    <script>
+      // 페이지 열리면 실행
+      window.onload = function () {
+        renderLogs()
+      }
+
+      function renderLogs() {
+        const tbody = document.getElementById('logTableBody')
+        // 저장된 로그 가져오기 (없으면 빈 배열)
+        const logs = JSON.parse(localStorage.getItem('securityLogs')) || []
+
+        // 로그가 하나도 없을 때
+        if (logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#555;">기록된 로그가 없습니다.</td></tr>`
+          return
+        }
+
+        // 최신 로그가 위에 오도록 뒤집기
+        logs.reverse()
+
+        // HTML 만들기
+        let html = ''
+        logs.forEach((log) => {
+          // 타입에 따라 색상 클래스 정하기
+          let classType = ''
+          if (log.type === 'UPLOAD_SUCCESS') classType = 'type-upload-success'
+          if (log.type === 'UPLOAD_BLOCK') classType = 'type-upload-block'
+
+          html += `
+            <tr>
+              <td>${log.time}</td>
+              <td class="${classType}">${log.type}</td>
+              <td>${log.user}</td>
+              <td>${log.msg}</td>
+            </tr>
+          `
+        })
+
+        tbody.innerHTML = html
+      }
+
+      function clearLogs() {
+        if (confirm('모든 로그 기록을 삭제하시겠습니까? (복구 불가)')) {
+          localStorage.removeItem('securityLogs')
+          renderLogs() // 화면 갱신
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>정보보호학과 통합 시스템</title>
+    <style>
+      /* 기본 스타일 */
+      body {
+        margin: 0;
+        padding: 0;
+        background: #0a0a0a;
+        color: white;
+        font-family: 'Suit', sans-serif;
+        height: 100vh; /* 화면 꽉 차게 */
+        overflow: hidden;
+      }
+
+      /* 중앙 정렬을 위한 컨테이너 */
+      .container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        flex-direction: column;
+      }
+
+      /* 페이지 전환 애니메이션 */
+      .page {
+        display: none; /* 기본적으로 숨김 */
+        animation: fadeIn 0.5s ease-out;
+      }
+      .active {
+        display: block; /* 활성화된 것만 보임 */
+      }
+
+      /* 박스 디자인 */
+      .box {
+        background: #111;
+        padding: 40px;
+        border-radius: 20px;
+        border: 1px solid #333;
+        width: 350px;
+        text-align: center;
+        box-shadow: 0 0 50px rgba(0, 255, 136, 0.1);
+      }
+
+      /* 입력창 */
+      input {
+        width: 100%;
+        padding: 15px;
+        margin: 10px 0;
+        background: #222;
+        border: 1px solid #444;
+        color: white;
+        border-radius: 8px;
+        box-sizing: border-box;
+        outline: none;
+      }
+      input:focus {
+        border-color: #00ff88;
+      }
+
+      /* 버튼 */
+      button {
+        width: 100%;
+        padding: 15px;
+        margin-top: 15px;
+        background: #00ff88;
+        border: none;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 1rem;
+      }
+      button:hover {
+        filter: brightness(1.1);
+      }
+
+      /* 보조 버튼 (회색) */
+      .btn-secondary {
+        background: #333;
+        color: white;
+      }
+
+      /* 링크 텍스트 */
+      .link {
+        margin-top: 20px;
+        font-size: 0.9rem;
+        color: #888;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div id="loginPage" class="page active">
+        <div class="box">
+          <div style="font-size: 60px; margin-bottom: 20px">🔒</div>
+          <h2 style="color: #00ff88; margin-bottom: 20px">SYSTEM ACCESS</h2>
+
+          <input type="text" id="loginId" placeholder="학번 (ID)" />
+          <input type="password" id="loginPw" placeholder="비밀번호" />
+
+          <button onclick="handleLogin()">로그인</button>
+
+          <div class="link" onclick="togglePage()">
+            계정이 없으신가요? 회원가입
+          </div>
+        </div>
+      </div>
+
+      <div id="registerPage" class="page">
+        <div
+          class="box"
+          style="
+            border-color: #0070f3;
+            box-shadow: 0 0 50px rgba(0, 112, 243, 0.2);
+          "
+        >
+          <h2 style="color: #0070f3; margin-bottom: 20px">SIGN UP</h2>
+
+          <input type="text" id="regId" placeholder="아이디 (학번)" />
+          <input type="password" id="regPw" placeholder="비밀번호" />
+          <input
+            type="password"
+            id="regPwConfirm"
+            placeholder="비밀번호 확인"
+          />
+
+          <button
+            onclick="handleRegister()"
+            style="background: #0070f3; color: white"
+          >
+            가입 완료
+          </button>
+          <button class="btn-secondary" onclick="togglePage()">취소</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // 임시 DB (새로고침 전까지 유지)
+      let tempUser = { id: null, pw: null }
+
+      // 보안 변수
+      let loginFailCount = 0
+      let isLocked = false
+
+      // 화면 전환 함수 (로그인 <-> 회원가입)
+      function togglePage() {
+        const loginPage = document.getElementById('loginPage')
+        const regPage = document.getElementById('registerPage')
+
+        if (loginPage.classList.contains('active')) {
+          loginPage.classList.remove('active')
+          regPage.classList.add('active')
+        } else {
+          regPage.classList.remove('active')
+          loginPage.classList.add('active')
+        }
+      }
+
+      /* [보안] 특수문자 검사 (SQL Injection 방어) */
+      function checkSecurity(input) {
+        const dangerChars = ["'", '"', '--', '=', '<', '>', ';']
+        for (let char of dangerChars) {
+          if (input.includes(char)) return false
+        }
+        return true
+      }
+
+      // 1. 회원가입 처리
+      function handleRegister() {
+        const id = document.getElementById('regId').value
+        const pw = document.getElementById('regPw').value
+        const pwConfirm = document.getElementById('regPwConfirm').value
+
+        if (!id || !pw) {
+          alert('정보를 입력해주세요.')
+          return
+        }
+
+        // 보안 검사
+        if (!checkSecurity(id) || !checkSecurity(pw)) {
+          alert('🚨 보안 경고: 특수문자는 사용할 수 없습니다.')
+          return
+        }
+
+        if (pw !== pwConfirm) {
+          alert('비밀번호가 다릅니다.')
+          return
+        }
+
+        tempUser.id = id
+        tempUser.pw = pw
+        alert(`✅ 가입 성공! ID: ${id}`)
+        togglePage() // 로그인 화면으로 이동
+      }
+
+      // 2. 로그인 처리 (여기가 핵심!)
+      function handleLogin() {
+        if (isLocked) {
+          alert('⛔ 로그인 일시 차단 중입니다.')
+          return
+        }
+
+        const id = document.getElementById('loginId').value
+        const pw = document.getElementById('loginPw').value
+
+        // 관리자 계정 (프리패스)
+        if (id === '92550130' && pw === '1234') {
+          alert('관리자님 환영합니다!')
+
+          /* ▼▼▼ [핵심 변경] 페이지 이동 코드 ▼▼▼ */
+          location.href = 'portfolio.html'
+          /* ▲▲▲ 이제 portfolio.html 파일로 이동합니다 ▲▲▲ */
+          return
+        }
+
+        // 일반 회원
+        if (tempUser.id && id === tempUser.id && pw === tempUser.pw) {
+          alert(`${id}님 환영합니다!`)
+          location.href = 'portfolio.html' // 이동!
+          return
+        }
+
+        // 실패 시 (보안 기능)
+        loginFailCount++
+        if (loginFailCount >= 3) {
+          isLocked = true
+          alert('⛔ 3회 오류! 10초간 로그인이 차단됩니다.')
+          setTimeout(() => {
+            isLocked = false
+            loginFailCount = 0
+          }, 10000)
+        } else {
+          alert(`정보 불일치 (${loginFailCount}/3)`)
+        }
+      }
+
+      // 엔터키 감지
+      function checkEnter(e, action) {
+        if (e.key === 'Enter') action()
+      }
+
+      document
+        .getElementById('loginPw')
+        .addEventListener('keyup', (e) => checkEnter(e, handleLogin))
+      document
+        .getElementById('regPwConfirm')
+        .addEventListener('keyup', (e) => checkEnter(e, handleRegister))
+    </script>
+  </body>
+</html>
